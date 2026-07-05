@@ -8,13 +8,19 @@ import datetime
 import os
 
 # --- 設定項目 ---
-# 検索したいキーワード
-KEYWORDS = ["スーパーマーケット", "ホームセンター", "ドラッグストア", "小売業"]
+# 検索したい業界（画面表示用）と、検索エンジンに渡すキーワード
+# 経営状況（決算・業績）や新しい取り組み（戦略・新規事業など）に絞り込んでいます。
+SEARCH_TARGETS = {
+    "スーパーマーケット": "スーパーマーケット (決算 OR 業績 OR 戦略 OR 新規事業 OR 実証実験 OR 買収)",
+    "ホームセンター": "ホームセンター (決算 OR 業績 OR 戦略 OR 新規事業 OR 実証実験 OR 買収)",
+    "ドラッグストア": "ドラッグストア (決算 OR 業績 OR 戦略 OR 新規事業 OR 実証実験 OR 買収)",
+    "小売業全般": "小売業 (DX OR 提携 OR 買収 OR 新事業 OR 経営)"
+}
 
-# メール設定 (環境変数から取得。ローカルでテストする場合は直接文字列を入れてもOKです)
-SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "your_email@gmail.com") # 送信元のGmailアドレス
-APP_PASSWORD = os.environ.get("APP_PASSWORD", "your_app_password")    # Gmailのアプリパスワード
-RECEIVER_EMAIL = os.environ.get("RECEIVER_EMAIL", "receiver_email@example.com") # 受信したいアドレス
+# メール設定 (環境変数から取得)
+SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "your_email@gmail.com") 
+APP_PASSWORD = os.environ.get("APP_PASSWORD", "your_app_password")    
+RECEIVER_EMAIL = os.environ.get("RECEIVER_EMAIL", "receiver_email@example.com") 
 
 def fetch_news(keyword):
     """Google News (RSS) からキーワードでニュースを取得する"""
@@ -35,7 +41,7 @@ def fetch_news(keyword):
             articles.append({'title': title, 'link': link})
         return articles
     except Exception as e:
-        print(f"[{keyword}] のニュース取得中にエラーが発生しました: {e}")
+        print(f"ニュース取得中にエラーが発生しました: {e}")
         return []
 
 def create_email_body(all_news):
@@ -55,12 +61,12 @@ def create_email_body(all_news):
         </style>
     </head>
     <body>
-        <h1>📊 本日の小売業界ニュース ({today_str})</h1>
-        <p>おはようございます。本日の業界動向をお届けします。</p>
+        <h1>📊 本日の小売業界ビジネス動向 ({today_str})</h1>
+        <p>おはようございます。各社の経営状況および新しい取り組みのニュースをお届けします。</p>
     """
     
-    for keyword, articles in all_news.items():
-        html += f"<h2>🛒 {keyword}</h2>"
+    for display_name, articles in all_news.items():
+        html += f"<h2>🛒 {display_name}</h2>"
         if not articles:
             html += "<p>新しいニュースはありませんでした。</p>"
         else:
@@ -85,16 +91,15 @@ def send_email(html_body):
         return
 
     msg = MIMEMultipart('alternative')
-    msg['Subject'] = f"【朝刊】小売業界ニュース ({datetime.datetime.now().strftime('%m/%d')})"
+    # メールのタイトルもビジネス向けに変更
+    msg['Subject'] = f"【朝刊】小売業界ビジネス動向 ({datetime.datetime.now().strftime('%m/%d')})"
     msg['From'] = SENDER_EMAIL
     msg['To'] = RECEIVER_EMAIL
 
-    # HTML本文をセット
     part = MIMEText(html_body, 'html')
     msg.attach(part)
 
     try:
-        # GmailのSMTPサーバーに接続
         server = smtplib.SMTP('smtp.gmail.com', 587)
         server.starttls()
         server.login(SENDER_EMAIL, APP_PASSWORD)
@@ -107,9 +112,9 @@ def send_email(html_body):
 def main():
     print("ニュースを収集しています...")
     all_news = {}
-    for keyword in KEYWORDS:
-        articles = fetch_news(keyword)
-        all_news[keyword] = articles
+    for display_name, search_query in SEARCH_TARGETS.items():
+        articles = fetch_news(search_query)
+        all_news[display_name] = articles
     
     print("メールを作成・送信しています...")
     html_body = create_email_body(all_news)
