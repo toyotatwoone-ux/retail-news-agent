@@ -1,0 +1,32 @@
+# このファイルをリポジトリの .github/workflows/ フォルダ内に配置します
+name: Daily Retail News Reporter
+
+on:
+  schedule:
+    # 毎日 UTC 21:00 に実行 (日本時間の朝 6:00)
+    # ※GitHub Actionsの時間はUTC（協定世界時）で指定します。日本時間(JST)より9時間遅れています。
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+    # GitHubの画面から手動で実行するための設定
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: リポジトリのコードをチェックアウト
+        uses: actions/checkout@v3
+
+      - name: Pythonのセットアップ
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: ニュース収集＆メール送信スクリプトの実行
+        env:
+          # GitHubのリポジトリの Secrets に設定した値を環境変数として渡す
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          RECEIVER_EMAIL: ${{ secrets.RECEIVER_EMAIL }}
+        run: |
+          python retail_news_agent.py
