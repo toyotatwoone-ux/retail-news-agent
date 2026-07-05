@@ -1,1 +1,29 @@
+name: Daily Retail News Reporter
 
+on:
+  schedule:
+    # 毎日 UTC 21:00 に実行 (日本時間の朝 6:00)
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+    # GitHubの画面から手動で実行するための設定
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: リポジトリのコードをチェックアウト
+        uses: actions/checkout@v3
+
+      - name: Pythonのセットアップ
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: ニュース収集＆メール送信スクリプトの実行
+        env:
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          RECEIVER_EMAIL: ${{ secrets.RECEIVER_EMAIL }}
+        run: |
+          python retail_news_agent.py
